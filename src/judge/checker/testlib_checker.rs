@@ -32,6 +32,7 @@ impl Checker for TestlibChecker {
                 &executor_input,
                 1024 * 1024 * 1024,
                 1024 * 1024 * 1024 * 1024,
+                usize::MAX,
             )
             .await
         {

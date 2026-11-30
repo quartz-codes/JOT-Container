@@ -8,6 +8,7 @@ use async_trait::async_trait;
 pub enum ExecuteError {
     TimeLimitExceeded(u64),
     MemoryLimitExceeded(u64),
+    OutputLimitExceeded(usize),
     RuntimeError { reason: Option<String> },
 }
 impl fmt::Display for ExecuteError {
@@ -23,6 +24,9 @@ impl fmt::Display for ExecuteError {
                 } else {
                     write!(f, "Runtime error")
                 }
+            }
+            ExecuteError::OutputLimitExceeded(limit) => {
+                write!(f, "Output limit exceeded: {}", limit)
             }
         }
     }
@@ -42,6 +46,7 @@ pub trait Executor: Send + Sync {
         input: &str,
         memory_limit: u64,
         time_limit: u64,
+        output_limit: usize,
     ) -> Result<ExecuteResult, ExecuteError>;
 }
 
@@ -52,8 +57,11 @@ impl<T: Executor + ?Sized> Executor for Arc<T> {
         input: &str,
         memory_limit: u64,
         time_limit: u64,
+        output_limit: usize,
     ) -> Result<ExecuteResult, ExecuteError> {
-        (**self).execute(input, memory_limit, time_limit).await
+        (**self)
+            .execute(input, memory_limit, time_limit, output_limit)
+            .await
     }
 }
 
