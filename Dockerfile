@@ -45,6 +45,8 @@ ENV CLANG_PATH=/opt/wasi-sdk/bin/clang
 ENV CLANGPP_PATH=/opt/wasi-sdk/bin/clang++
 ENV CLANG_ADDITIONAL_FLAGS="--target=wasm32-wasip1 --sysroot=/opt/wasi-sdk/share/wasi-sysroot"
 ENV CLANGPP_ADDITIONAL_FLAGS="--target=wasm32-wasip1 --sysroot=/opt/wasi-sdk/share/wasi-sysroot -fwasm-exceptions -mllvm -wasm-use-legacy-eh=false -lunwind"
+ENV RUSTC_PATH=/opt/rust/bin/rustc
+ENV RUSTC_ADDITIONAL_FLAGS=""
 
 # 배포용 SDK는 Python 빌드용 SDK와 분리한다.
 FROM wasi-sdk-stage AS runtime-wasi-sdk-stage
@@ -182,6 +184,7 @@ ENV CLANGPP_PATH=/opt/wasi-sdk/bin/clang++
 ENV CLANG_ADDITIONAL_FLAGS="--target=wasm32-wasip1 --sysroot=/opt/wasi-sdk/share/wasi-sysroot"
 ENV CLANGPP_ADDITIONAL_FLAGS="--target=wasm32-wasip1 --sysroot=/opt/wasi-sdk/share/wasi-sysroot"
 ENV RUSTC_PATH=/opt/rust/bin/rustc
+ENV RUSTC_ADDITIONAL_FLAGS=""
 ENV GOROOT=/opt/go
 ENV GO_PATH=/opt/go/bin/go
 ENV PYTHON_TEMPLATE_PATH=/opt/jot/python/python-template.wasm
@@ -231,6 +234,7 @@ ENV CLANGPP_PATH=/opt/wasi-sdk/bin/clang++
 ENV CLANG_ADDITIONAL_FLAGS="--target=wasm32-wasip1 --sysroot=/opt/wasi-sdk/share/wasi-sysroot"
 ENV CLANGPP_ADDITIONAL_FLAGS="--target=wasm32-wasip1 --sysroot=/opt/wasi-sdk/share/wasi-sysroot"
 ENV RUSTC_PATH=/opt/rust/bin/rustc
+ENV RUSTC_ADDITIONAL_FLAGS=""
 ENV GOROOT=/opt/go
 ENV GO_PATH=/opt/go/bin/go
 ENV PYTHON_TEMPLATE_PATH=/opt/jot/python/python-template.wasm
