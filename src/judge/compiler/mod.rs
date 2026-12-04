@@ -1,5 +1,6 @@
 pub mod c;
 pub mod cpp;
+pub mod rust;
 
 mod compile_executor;
 
@@ -10,6 +11,7 @@ pub fn get_compiler(language: jot_proto::judge::v1::Language) -> Box<dyn Compile
     match language {
         jot_proto::judge::v1::Language::C => Box::new(c::CCompiler {}),
         jot_proto::judge::v1::Language::Cpp => Box::new(cpp::CppCompiler {}),
+        jot_proto::judge::v1::Language::Rust => Box::new(rust::RustCompiler {}),
         _ => panic!("Unsupported language"),
     }
 }
