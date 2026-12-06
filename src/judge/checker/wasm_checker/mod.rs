@@ -164,3 +164,44 @@ impl Checker for WasmChecker {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    async fn check(output: &str, answer: &str) -> bool {
+        let checker = WasmChecker::new(
+            include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/lcmp.wasm")).to_vec(),
+        )
+        .expect("Failed to create WasmChecker");
+        let res = checker
+            .check("", output, answer)
+            .await
+            .expect("Checker error");
+        return res;
+    }
+
+    #[tokio::test]
+    async fn test_wasm_checker_1() {
+        let output = "1 2";
+        let answer = "1 2";
+
+        assert_eq!(check(output, answer).await, true);
+    }
+
+    #[tokio::test]
+    async fn test_wasm_checker_2() {
+        let output = "1     2\n";
+        let answer = "1 2";
+
+        assert_eq!(check(output, answer).await, true);
+    }
+
+    #[tokio::test]
+    async fn test_wasm_checker_3() {
+        let output = "1     2 3\n 4 5";
+        let answer = "1 2 3\n4 5";
+
+        assert_eq!(check(output, answer).await, true);
+    }
+}
