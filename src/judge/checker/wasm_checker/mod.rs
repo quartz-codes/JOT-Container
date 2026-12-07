@@ -208,4 +208,12 @@ mod tests {
 
         assert_eq!(check(output, answer).await, true);
     }
+
+    #[tokio::test]
+    async fn test_wasm_checker_4() {
+        let output = "1     2 3\n 4 5";
+        let answer = "1 2\n3 4 5";
+
+        assert_eq!(check(output, answer).await, false);
+    }
 }
