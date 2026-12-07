@@ -69,7 +69,9 @@ impl WasmChecker {
                     Some(Extern::Memory(mem)) => mem,
                     _ => return Err(wasmtime::Error::msg("failed to find memory")),
                 };
-                let handle = &mut caller.data_mut().cursor[id as usize];
+                let Some(handle) = &mut caller.data_mut().cursor.get_mut(id as usize) else {
+                    return Ok(u32::MAX);
+                };
 
                 let mut buf = vec![0u8; len as usize];
                 match handle.read(&mut buf) {
@@ -87,7 +89,9 @@ impl WasmChecker {
             "JOT_checker_v1",
             "get_size",
             |caller: Caller<'_, CheckerState>, id: u32| -> wasmtime::Result<u32> {
-                let handle = &caller.data().cursor[id as usize];
+                let Some(handle) = caller.data().cursor.get(id as usize) else {
+                    return Ok(u32::MAX);
+                };
                 Ok(handle.get_ref().len() as u32)
             },
         )?;
