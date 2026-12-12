@@ -87,6 +87,35 @@ impl WasmChecker {
         )?;
         linker.func_wrap(
             "JOT_checker_v1",
+            "read_peek",
+            |mut caller: Caller<'_, CheckerState>,
+             id: u32,
+             ptr: u32,
+             len: u32|
+             -> wasmtime::Result<u32> {
+                let memory = match caller.get_export("memory") {
+                    Some(Extern::Memory(mem)) => mem,
+                    _ => return Err(wasmtime::Error::msg("failed to find memory")),
+                };
+                let (sz, peek) = {
+                    let Some(handle) = caller.data().cursor.get(id as usize) else {
+                        return Ok(u32::MAX);
+                    };
+
+                    let data = handle.get_ref().as_bytes();
+                    let position = (handle.position() as usize).min(data.len());
+                    let remaining = &data[position..];
+                    let sz = remaining.len().min(len as usize);
+                    (sz, remaining[..sz].to_vec())
+                };
+                memory
+                    .write(&mut caller, ptr as usize, &peek)
+                    .map_err(|_| wasmtime::Error::msg("failed to write to memory"))?;
+                Ok(sz as u32)
+            },
+        )?;
+        linker.func_wrap(
+            "JOT_checker_v1",
             "get_size",
             |caller: Caller<'_, CheckerState>, id: u32| -> wasmtime::Result<u32> {
                 let Some(handle) = caller.data().cursor.get(id as usize) else {
