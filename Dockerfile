@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1
 ARG DEBIAN_VERSION=trixie-slim
-ARG WASI_SDK_VERSION=34.0
-ARG RUST_VERSION=1.96.1
+ARG WASI_SDK_VERSION=35.0
+ARG RUST_VERSION=1.100.1
 ARG PROJECT_RUST=1.99.1
-ARG GO_VERSION=1.27.3
-ARG PYTHON_VERSION=3.14.7
+ARG GO_VERSION=1.27.5
+ARG PYTHON_VERSION=3.14.11
 
 
 # ---------------------------
@@ -43,8 +43,8 @@ RUN --mount=type=cache,target=/downloads \
 ENV WASI_SDK_PATH=/opt/wasi-sdk
 ENV CLANG_PATH=/opt/wasi-sdk/bin/clang
 ENV CLANGPP_PATH=/opt/wasi-sdk/bin/clang++
-ENV CLANG_ADDITIONAL_FLAGS="--target=wasm32-wasip1 --sysroot=/opt/wasi-sdk/share/wasi-sysroot"
-ENV CLANGPP_ADDITIONAL_FLAGS="--target=wasm32-wasip1 --sysroot=/opt/wasi-sdk/share/wasi-sysroot -fwasm-exceptions -mllvm -wasm-use-legacy-eh=false -lunwind"
+ENV CLANG_ADDITIONAL_FLAGS="-Wl,--strip-all --sysroot=/opt/wasi-sdk/share/wasi-sysroot"
+ENV CLANGPP_ADDITIONAL_FLAGS="-Wl,--strip-all --sysroot=/opt/wasi-sdk/share/wasi-sysroot -fwasm-exceptions -mllvm -wasm-use-legacy-eh=false -lunwind"
 ENV RUSTC_PATH=/opt/rust/bin/rustc
 ENV RUSTC_ADDITIONAL_FLAGS=""
 
@@ -181,8 +181,8 @@ ENV GRPC_ADDR=0.0.0.0:50051
 ENV WASI_SDK_PATH=/opt/wasi-sdk
 ENV CLANG_PATH=/opt/wasi-sdk/bin/clang
 ENV CLANGPP_PATH=/opt/wasi-sdk/bin/clang++
-ENV CLANG_ADDITIONAL_FLAGS="--target=wasm32-wasip1 --sysroot=/opt/wasi-sdk/share/wasi-sysroot"
-ENV CLANGPP_ADDITIONAL_FLAGS="--target=wasm32-wasip1 --sysroot=/opt/wasi-sdk/share/wasi-sysroot"
+ENV CLANG_ADDITIONAL_FLAGS="-Wl,--strip-all --sysroot=/opt/wasi-sdk/share/wasi-sysroot"
+ENV CLANGPP_ADDITIONAL_FLAGS="-Wl,--strip-all --sysroot=/opt/wasi-sdk/share/wasi-sysroot"
 ENV RUSTC_PATH=/opt/rust/bin/rustc
 ENV RUSTC_ADDITIONAL_FLAGS=""
 ENV GOROOT=/opt/go
@@ -231,8 +231,8 @@ ENV GRPC_ADDR=0.0.0.0:50051
 ENV WASI_SDK_PATH=/opt/wasi-sdk
 ENV CLANG_PATH=/opt/wasi-sdk/bin/clang
 ENV CLANGPP_PATH=/opt/wasi-sdk/bin/clang++
-ENV CLANG_ADDITIONAL_FLAGS="--target=wasm32-wasip1 --sysroot=/opt/wasi-sdk/share/wasi-sysroot"
-ENV CLANGPP_ADDITIONAL_FLAGS="--target=wasm32-wasip1 --sysroot=/opt/wasi-sdk/share/wasi-sysroot"
+ENV CLANG_ADDITIONAL_FLAGS="-Wl,--strip-all --sysroot=/opt/wasi-sdk/share/wasi-sysroot"
+ENV CLANGPP_ADDITIONAL_FLAGS="-Wl,--strip-all --sysroot=/opt/wasi-sdk/share/wasi-sysroot"
 ENV RUSTC_PATH=/opt/rust/bin/rustc
 ENV RUSTC_ADDITIONAL_FLAGS=""
 ENV GOROOT=/opt/go
