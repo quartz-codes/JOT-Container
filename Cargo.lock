@@ -1098,9 +1098,9 @@ dependencies = [
 
 [[package]]
 name = "jot-proto"
-version = "1.0.20"
+version = "1.0.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "612376a4ca18c984c2f50c54b08b90b8abae92ac4065b30d3a6768d447a34c38"
+checksum = "5da25b26812a2682df91b4fa3fd0a13f8fd73c30656cb9eb1d2882eeb50154e5"
 dependencies = [
  "prost",
  "tonic",

@@ -184,7 +184,7 @@ impl Checker for WasmChecker {
             .typed::<(), ()>(&store)
             .map_err(|_| "default.typed() failed".to_string())?;
 
-        let (result, store) =
+        let (result, _store) =
             tokio::task::spawn_blocking(move || (default.call(&mut store, ()), store))
                 .await
                 .map_err(|_| "tokio::task::spawn_blocking() failed".to_string())?;
