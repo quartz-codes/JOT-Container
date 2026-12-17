@@ -1,14 +1,25 @@
 use std::io::{Cursor, Read};
-use std::sync::Arc;
+use std::sync::{
+    Arc,
+    atomic::{AtomicU64, Ordering},
+};
+use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use lazy_static::lazy_static;
-use tokio::task::JoinHandle;
+
 use wasmtime::{Caller, Config, Engine, Extern, Linker, Module, Store};
 use wasmtime_wasi::I32Exit;
 use wasmtime_wasi::{WasiCtx, p1::WasiP1Ctx, p2::pipe::MemoryOutputPipe};
 
 use crate::judge::checker::Checker;
+
+static LAST_TICK: AtomicU64 = AtomicU64::new(0);
+static START_TIME: std::sync::LazyLock<Instant> = std::sync::LazyLock::new(Instant::now);
+
+fn current_time_ms() -> u64 {
+    START_TIME.elapsed().as_millis() as u64
+}
 
 lazy_static! {
     static ref WASMTIME_CHECKER_ENGINE: Engine = Engine::new(
@@ -20,15 +31,6 @@ lazy_static! {
             .epoch_interruption(true)
     )
     .expect("Failed to initialize Wasmtime engine");
-
-    // it doesn't look good..
-    // it needs to be improved someday
-    static ref ticker: JoinHandle<()> = tokio::spawn(async {
-        loop {
-            tokio::time::sleep(std::time::Duration::from_secs(1)).await;
-            WASMTIME_CHECKER_ENGINE.increment_epoch();
-        }
-    });
 }
 
 struct CheckerState {
@@ -184,10 +186,27 @@ impl Checker for WasmChecker {
             .typed::<(), ()>(&store)
             .map_err(|_| "default.typed() failed".to_string())?;
 
+        let engine = self.engine.clone();
+        let ticker = tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                let now = current_time_ms();
+                let last_tick = LAST_TICK.load(Ordering::Relaxed);
+                if now.saturating_sub(last_tick) >= 900
+                    && LAST_TICK
+                        .compare_exchange(last_tick, now, Ordering::Relaxed, Ordering::Relaxed)
+                        .is_ok()
+                {
+                    engine.increment_epoch();
+                }
+            }
+        });
+
+        let blocking_result =
+            tokio::task::spawn_blocking(move || (default.call(&mut store, ()), store)).await;
+        ticker.abort();
         let (result, _store) =
-            tokio::task::spawn_blocking(move || (default.call(&mut store, ()), store))
-                .await
-                .map_err(|_| "tokio::task::spawn_blocking() failed".to_string())?;
+            blocking_result.map_err(|_| "tokio::task::spawn_blocking() failed".to_string())?;
 
         match result {
             Ok(()) => Ok(true),
