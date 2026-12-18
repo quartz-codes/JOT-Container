@@ -1,7 +1,5 @@
 // LcmpChecker: lines, ignores whitespaces
-// It works the same as lcmp.cpp of Codeforces (https://github.com/MikeMirzayanov/testlib/blob/master/checkers/lcmp.cpp)
-
-use std::iter::zip;
+// Based on lcmp.cpp of Codeforces (https://github.com/MikeMirzayanov/testlib/blob/master/checkers/lcmp.cpp)
 
 use super::Checker;
 use async_trait::async_trait;
@@ -16,83 +14,77 @@ impl LcmpChecker {
 
 #[async_trait]
 impl Checker for LcmpChecker {
-    async fn check(&self, output: &str, answer: &str) -> Result<bool, Box<dyn std::error::Error>> {
-        let output = output.split('\n');
-        let answer = answer.split('\n');
+    async fn check(
+        &self,
+        _input: &str,
+        output: &str,
+        answer: &str,
+    ) -> Result<bool, Box<dyn std::error::Error>> {
+        let mut output = output.trim_end().lines();
+        let mut answer = answer.trim_end().lines();
 
-        for (o, a) in zip(output, answer) {
-            let o = o
-                .split(' ')
-                .map(|x| x.trim())
-                .filter(|x| x.len() > 0)
-                .collect::<Vec<_>>();
-            let a = a
-                .split(' ')
-                .map(|x| x.trim())
-                .filter(|x| x.len() > 0)
-                .collect::<Vec<_>>();
-
-            if o != a {
-                return Ok(false);
+        loop {
+            match (output.next(), answer.next()) {
+                (Some(o), Some(a)) => {
+                    if !o.split_ascii_whitespace().eq(a.split_ascii_whitespace()) {
+                        return Ok(false);
+                    }
+                }
+                (None, None) => return Ok(true),
+                _ => return Ok(false),
             }
         }
-        Ok(true)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::judge::checker::check;
 
-    async fn check(output: &str, answer: &str) -> bool {
-        let checker: Box<dyn Checker> = Box::new(LcmpChecker::new());
-        let res = checker.check(output, answer).await.expect("Checker error");
-        return res;
+    #[tokio::test]
+    async fn ignores_spacing_between_tokens_and_at_line_edges() {
+        assert_eq!(check(LcmpChecker, "1 2", "1 2").await, true);
+        assert_eq!(check(LcmpChecker, "1     2\n", "1 2").await, true);
+        assert_eq!(
+            check(LcmpChecker, "1     2 3\n 4 5", "1 2 3\n4 5").await,
+            true
+        );
+        assert_eq!(check(LcmpChecker, "\t1\t2  \r\n3", "1 2\n3").await, true);
     }
 
     #[tokio::test]
-    async fn test_1() {
-        let output = "1 2";
-        let answer = "1 2";
-
-        assert_eq!(check(output, answer).await, true);
+    async fn rejects_tokens_moved_across_line_boundaries() {
+        for output in ["1     2 3\n 4 5", "1     2 3\n\n 4 5"] {
+            assert_eq!(check(LcmpChecker, output, "1 2\n3 4 5").await, false);
+        }
     }
 
     #[tokio::test]
-    async fn test_2() {
-        let output = "1     2\n";
-        let answer = "1 2";
-
-        assert_eq!(check(output, answer).await, true);
-    }
-
-    #[tokio::test]
-    async fn test_3() {
-        let output = "1     2 3\n 4 5";
-        let answer = "1 2 3\n4 5";
-
-        assert_eq!(check(output, answer).await, true);
-    }
-
-    #[tokio::test]
-    async fn test_4() {
-        let output = "1     2 3\n 4 5";
-        let answer = "1 2\n3 4 5";
-
-        assert_eq!(check(output, answer).await, false);
-    }
-    #[tokio::test]
-    async fn test_5() {
-        let output = "1     2 3\n\n 4 5";
-        let answer = "1 2\n3 4 5";
-
-        assert_eq!(check(output, answer).await, false);
-    }
-    #[tokio::test]
-    async fn test_6() {
+    async fn preserves_internal_blank_lines() {
         let output = "1     2\n\n3   4     5         \n";
-        let answer = "1 2\n\n3 4 5";
+        assert_eq!(check(LcmpChecker, output, "1 2\n\n3 4 5").await, true);
+        assert_eq!(check(LcmpChecker, "1\n2", "1\n\n2").await, false);
+        assert_eq!(check(LcmpChecker, "1\n\n2", "1\n2").await, false);
+    }
 
-        assert_eq!(check(output, answer).await, true);
+    #[tokio::test]
+    async fn rejects_missing_or_extra_lines_after_a_matching_prefix() {
+        assert_eq!(check(LcmpChecker, "1 2", "1 2\n\n3 4 5").await, false);
+        assert_eq!(check(LcmpChecker, "1 2\n3 4 5", "1 2").await, false);
+    }
+
+    #[tokio::test]
+    async fn compares_token_text_order_and_count_within_each_line() {
+        for output in ["A b", "b a", "a", "a b c", "ab"] {
+            assert_eq!(check(LcmpChecker, output, "a b").await, false);
+        }
+    }
+
+    #[tokio::test]
+    async fn ignores_trailing_blank_lines_even_for_empty_answers() {
+        assert_eq!(check(LcmpChecker, "1\n \t\n", "1").await, true);
+        assert_eq!(check(LcmpChecker, " \n\t", "").await, true);
+        assert_eq!(check(LcmpChecker, "", "1").await, false);
     }
 }
