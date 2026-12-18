@@ -3,9 +3,7 @@ use std::{collections::HashMap, sync::Arc};
 use futures_util::{TryStreamExt, stream::FuturesUnordered};
 
 use crate::judge::{
-    ProblemRuntimeLimits,
-    checker::lcmp_checker::LcmpChecker,
-    compiler,
+    ProblemRuntimeLimits, checker, compiler,
     executor::Executor,
     grader::{GradeStreamData, Grader, SubproblemVerdict},
     testcase::{Testcases, TestcasesFetcher},
@@ -169,7 +167,23 @@ impl JudgeJob {
             let Some(testcases) = testcases_by_subproblem_id.remove(&subproblem_id) else {
                 continue;
             };
-            let grader = Grader::new(LcmpChecker::new(), Arc::clone(&executor));
+
+            let checker = checker::get_checker(subproblem.checker(), &subproblem.checker_url)
+                .await
+                .map_err(|error| {
+                    format!("Subproblem {subproblem_id}: Failed to initialize checker: {error}")
+                });
+            let checker = match checker {
+                Ok(checker) => checker,
+                Err(error_message) => {
+                    return self
+                        .send_result(jot_proto::judge_result::Verdict::SystemError(
+                            jot_proto::JudgeSystemError { error_message },
+                        ))
+                        .await;
+                }
+            };
+            let grader = Grader::new(checker, executor.clone());
             let mut stream = grader.grade_stream(
                 testcases,
                 ProblemRuntimeLimits {
