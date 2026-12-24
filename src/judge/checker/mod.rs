@@ -1,28 +1,38 @@
 mod helpers;
 
-pub mod fcmp_checker;
-pub mod hcmp_checker;
-pub mod lcmp_checker;
-pub mod ncmp_checker;
-pub mod nyesno_checker;
-pub mod rcmp4_checker;
-pub mod rcmp6_checker;
-pub mod rcmp9_checker;
-pub mod wasm_checker;
-pub mod wcmp_checker;
-pub mod yesno_checker;
+pub mod fcmp;
+pub mod hcmp;
+pub mod lcmp;
+pub mod ncmp;
+pub mod nyesno;
+pub mod rcmp4;
+pub mod rcmp6;
+pub mod rcmp9;
+pub mod wasm;
+pub mod wcmp;
+pub mod yesno;
 
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use jot_proto::judge::v1::Checker as CheckerKind;
 
 pub async fn get_checker(
-    checker: jot_proto::judge::v1::Checker,
+    checker: CheckerKind,
     url: &str,
 ) -> Result<Box<dyn Checker>, Box<dyn std::error::Error>> {
     match checker {
-        jot_proto::judge::v1::Checker::Lcmp => Ok(Box::new(lcmp_checker::LcmpChecker::new())),
-        jot_proto::judge::v1::Checker::Wasm => {
+        CheckerKind::Lcmp => Ok(Box::new(lcmp::LcmpChecker::new())),
+        CheckerKind::Fcmp => Ok(Box::new(fcmp::FcmpChecker::new())),
+        CheckerKind::Hcmp => Ok(Box::new(hcmp::HcmpChecker::new())),
+        CheckerKind::Ncmp => Ok(Box::new(ncmp::NcmpChecker::new())),
+        CheckerKind::Nyesno => Ok(Box::new(nyesno::NyesnoChecker::new())),
+        CheckerKind::Rcmp4 => Ok(Box::new(rcmp4::Rcmp4Checker::new())),
+        CheckerKind::Rcmp6 => Ok(Box::new(rcmp6::Rcmp6Checker::new())),
+        CheckerKind::Rcmp9 => Ok(Box::new(rcmp9::Rcmp9Checker::new())),
+        CheckerKind::Wcmp => Ok(Box::new(wcmp::WcmpChecker::new())),
+        CheckerKind::Yesno => Ok(Box::new(yesno::YesnoChecker::new())),
+        CheckerKind::Wasm => {
             let response = reqwest::get(url)
                 .await
                 .and_then(reqwest::Response::error_for_status)
@@ -31,7 +41,7 @@ pub async fn get_checker(
                 .bytes()
                 .await
                 .map_err(reqwest::Error::without_url)?;
-            Ok(Box::new(wasm_checker::WasmChecker::new(wasm.to_vec())?))
+            Ok(Box::new(wasm::WasmChecker::new(wasm.to_vec())?))
         }
         _ => Err(format!("Unsupported checker: {checker:?}").into()),
     }
