@@ -23,6 +23,7 @@ fn subproblems(http: &MockHttp, ids: &[i64]) -> std::collections::HashMap<i64, S
                     testcase_origin: TestcaseOrigin::Https as i32,
                     testcase_url: http.url(id),
                     checker: Checker::Lcmp as i32,
+                    checker_url: "".into(),
                 },
             )
         })
